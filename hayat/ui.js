@@ -6,6 +6,8 @@ const SFX = window.SFX || { play() {}, muzikBasla() {}, donem() {}, sus() {}, mo
 const UYG = window.UYG || { native: false };
 /* Herkese açık web sürümü: satın alma yok ("uygulamada olacak"), reklam yok, paylaşımlara oyunun linki eklenir. */
 const TANITIM = !UYG.native && !!window.TUH_TANITIM, LINK = (!UYG.native && window.TUH_LINK) || "";
+/* Herkese açık web sürümünde isimsiz sayaç: kaç kez açıldı, kaç hayat başladı ve bitti, kaç kart paylaşıldı. Kişisel veri gönderilmez. */
+const say = ad => { if (!TANITIM) return; try { fetch("https://abacus.jasoncameron.dev/hit/turkusuluhayat/" + ad, { mode: "no-cors", keepalive: true }).catch(() => {}); } catch (e) {} };
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const hareket = !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -157,6 +159,7 @@ function varisYazi(v) {
 /* tur: "yeni" sıfırdan, "soy" bir önceki kuşağın çocuğu, "gun" Günün Hayatı */
 function startLife(tur) {
   const v = store.varis;
+  say("dogum");
   sonOpt = null; cekHak = 3; geriAn = olumAn = null;
   if (tur === "gun") S = G.newLife({ gunluk: bugun() });   // Günün Hayatı: paket, kader, geri sarma yok; herkes eşit
   else {
@@ -376,6 +379,7 @@ function showEnd() {
       if (!store.gun || store.gun.tarih !== S.gunluk) store.gun = { tarih: S.gunluk, puan: f.puan, lakap: f.lakap.ad, seri: store.gun && store.gun.tarih === dun() ? store.gun.seri + 1 : 1, enIyi: Math.max(f.puan, store.gun ? store.gun.enIyi || 0 : 0) };
     } else store.varis = f.varis;   // çocuğu varsa soy sürdürülebilir, yoksa soy burada biter
     S.sezNot = sezonIsle(S, f);
+    say("bitti"); if (store.lives === 2) say("ikinci");
     save();
     SFX.donem("son", true);
     setTimeout(() => SFX.play(f.lakap.n >= 2 ? "efsane" : "lakap"), 250);
@@ -838,6 +842,7 @@ if (UYG.native) { $("e-kaydet").hidden = false; $("e-kaydet").textContent = "Kar
 const WEB_PAYLAS = !UYG.native && !(window.claude && window.claude.use);
 if (WEB_PAYLAS) { $("e-kaydet").hidden = false; $("e-kaydet").textContent = navigator.share ? "Kartı paylaş" : "Kartı indir"; }
 function webKart() {
+  say("paylas");
   $("cv").toBlob(async b => {
     if (!b) return toast("Kart hazırlanamadı");
     const dosya = new File([b], "turk-usulu-hayat.png", { type: "image/png" }), yazi = "Türk Usulü Hayat'ta lakabım: " + lastEnd.f.lakap.ad + ". Sen nasıl bir hayat yaşayacaksın?" + (LINK ? " " + LINK : "");
@@ -880,7 +885,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 let kayit = {};
 if (!hot) try { kayit = JSON.parse(localStorage.getItem(OYUN) || "{}") || {}; } catch (e) { kayit = {}; }
 if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || kayit);
-if (TANITIM) document.body.classList.add("uyg");
+if (TANITIM) { document.body.classList.add("uyg"); say("acilis"); if (!store.sayildi) { store.sayildi = 1; save(); say("kisi"); } }
 if (UYG.native) {
   document.body.classList.add("uyg");
   UYG.init(TUM_SKU).then(async () => { sahiplikIsle(await UYG.sahipOlunan(false)); haftalikHediye(); if (!$("mag").hidden) magCiz(); if (screen === "start") paintStart(); });
